@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TSX Paper-Trading Desk</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>TSX Paper-Trading Desk</h1>
+    <p class="sub">TSX stocks &amp; ETFs &middot; CAD &middot; paper only &mdash; no broker, no real money</p>
+  </div>
+  <div class="account" id="account">
+    <div class="stat"><span>Account</span><strong id="acct-value">$100.00</strong></div>
+    <div class="stat"><span>Cash</span><strong id="cash-value">$100.00</strong></div>
+    <div class="stat"><span>Day P&amp;L</span><strong id="day-pl">$0.00</strong></div>
+    <div class="stat"><span>Guardrails</span><strong id="guardrail-status" class="ok">OK</strong></div>
+  </div>
+</header>
+
+<div id="demo-banner" class="banner hidden">
+  <strong>Demo mode.</strong> Yahoo Finance is unreachable, so the desk is running on the
+  bundled synthetic XIU.TO sample bars. Nothing shown here is a live price.
+</div>
+
+<main>
+  <section class="panel" id="scanner-panel">
+    <h2>Scanner</h2>
+    <p class="hint">Daily setups across the TSX universe. Click a row to load the trade planner.</p>
+    <div class="row">
+      <button id="scan-btn">Run scan</button>
+      <span id="scan-status" class="muted"></span>
+    </div>
+    <table id="scan-table">
+      <thead><tr><th>Ticker</th><th>Setup</th><th>Price</th><th>Range</th><th>RSI</th><th>Vol vs avg</th><th>ORB</th></tr></thead>
+      <tbody><tr><td colspan="7" class="muted">Run a scan to see today's setups.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="planner-panel">
+    <h2>Trade planner <span id="planner-ticker" class="muted"></span></h2>
+    <div id="planner-empty" class="muted">Pick a ticker from the scanner to plan a trade.</div>
+    <div id="planner-body" class="hidden">
+      <div class="plan-grid">
+        <div><span>Entry</span><strong id="plan-entry">&mdash;</strong></div>
+        <div><span>Stop (range mid)</span><strong id="plan-stop">&mdash;</strong></div>
+        <div><span>Target (1R)</span><strong id="plan-target">&mdash;</strong></div>
+        <div><span>Shares</span><strong id="plan-shares">&mdash;</strong></div>
+        <div><span>Cost</span><strong id="plan-cost">&mdash;</strong></div>
+        <div><span>Max loss</span><strong id="plan-maxloss">&mdash;</strong></div>
+      </div>
+      <p id="plan-status" class="muted"></p>
+      <h3>Time Machine &mdash; odds before you risk a dollar</h3>
+      <div id="sim-bars" class="sim-bars"></div>
+      <p id="sim-note" class="muted"></p>
+      <h3>Risk check</h3>
+      <p id="risk-verdict" class="verdict"></p>
+      <ul id="risk-reasons"></ul>
+      <ul id="risk-warnings" class="warnings"></ul>
+      <label class="confirm">
+        <input type="checkbox" id="confirm-trade">
+        I confirm this is a paper trade, and I have read the ticket above.
+      </label>
+      <div class="row">
+        <button id="record-btn" disabled>Record paper trade</button>
+        <span id="record-status" class="muted"></span>
+      </div>
+      <pre id="ticket" class="ticket hidden"></pre>
+    </div>
+  </section>
+
+  <section class="panel" id="news-panel">
+    <h2>News <span id="news-ticker" class="muted"></span></h2>
+    <div id="news-list" class="muted">Pick a ticker to see its headlines.</div>
+  </section>
+
+  <section class="panel" id="portfolio-panel">
+    <h2>Portfolio &amp; trade log</h2>
+    <table id="positions-table">
+      <thead><tr><th>Ticker</th><th>Shares</th><th>Avg cost</th><th>Last</th><th>Value</th><th>P&amp;L</th><th></th></tr></thead>
+      <tbody><tr><td colspan="7" class="muted">No positions yet.</td></tr></tbody>
+    </table>
+    <div class="row">
+      <a id="csv-link" href="/api/trades.csv" download="tsx-paper-trades.csv">Export trade log (CSV)</a>
+      <button id="reset-btn" class="danger">Reset paper account to $100</button>
+    </div>
+    <table id="trades-table">
+      <thead><tr><th>Date</th><th>Ticker</th><th>Side</th><th>Qty</th><th>Price</th><th>Realized P&amp;L</th></tr></thead>
+      <tbody><tr><td colspan="6" class="muted">No paper trades yet.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="panel" id="config-panel">
+    <h2>Guardrails</h2>
+    <p class="hint">The $100 test rules. Changes save immediately.</p>
+    <form id="config-form">
+      <label>Account start (CAD) <input type="number" step="1" name="account_start_cad"></label>
+      <label>Stop trading at (CAD) <input type="number" step="1" name="account_floor_cad"></label>
+      <label>Max loss / trade (CAD) <input type="number" step="0.5" name="max_loss_per_trade_cad"></label>
+      <label>Max daily loss (CAD) <input type="number" step="1" name="max_daily_loss_cad"></label>
+      <label>Max trades / day <input type="number" step="1" name="max_trades_per_day"></label>
+      <label>Min reward:risk <input type="number" step="0.1" name="min_reward_risk"></label>
+      <label>Max position (% of account) <input type="number" step="5" name="max_position_pct"></label>
+      <label>No entries before <input type="text" name="no_entries_before"></label>
+      <label>No entries after <input type="text" name="no_entries_after"></label>
+      <label>Flat by <input type="text" name="flat_by"></label>
+      <button type="submit">Save guardrails</button>
+      <span id="config-status" class="muted"></span>
+    </form>
+  </section>
+
+  <section class="panel" id="notify-panel">
+    <h2>Phone notifications (Pushover)</h2>
+    <p class="hint">When configured, the desk scans every 10 minutes during the entry window
+    and sends the top 5 risk-PASS paper candidates to your phone. It never buys for you —
+    review the plan here first.</p>
+    <p id="notify-status" class="muted">Checking notification status…</p>
+    <div class="row">
+      <button type="button" id="notify-test-btn">Send test notification</button>
+      <button type="button" id="notify-run-btn">Run scan now</button>
+      <span id="notify-action-status" class="muted"></span>
+    </div>
+  </section>
+
+  <section class="panel" id="alerts-panel">
+    <h2>Price alerts</h2>
+    <form id="alert-form" class="row">
+      <input type="text" id="alert-ticker" placeholder="Ticker (e.g. XIU)" required>
+      <select id="alert-kind">
+        <option value="target">at or above (target)</option>
+        <option value="stop">at or below (stop)</option>
+      </select>
+      <input type="number" step="0.01" id="alert-price" placeholder="Price" required>
+      <button type="submit">Add alert</button>
+    </form>
+    <ul id="alerts-list" class="muted">No alerts yet.</ul>
+  </section>
+</main>
+
+<footer>
+  <p>Paper trading only. Not financial advice — most day traders lose money. Data: Yahoo Finance
+  (free, unofficial; can lag or rate-limit). Short-term gains in Canada are taxed as income.
+  See README.md for the paper-trading gate: 7–14 days and 50+ paper trades before any real money —
+  and real money is out of scope for this app.</p>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>

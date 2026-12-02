@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+data/cache/
+data/state/
+data/portfolio.json
+data/trades.json
+.env
